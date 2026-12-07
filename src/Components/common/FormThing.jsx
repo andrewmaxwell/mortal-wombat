@@ -41,7 +41,7 @@ export const Code = ({value, onChange}) => (
       width={800}
       theme="vs-dark"
       defaultLanguage="javascript"
-      value={value}
+      value={value ?? ''}
       onChange={onChange}
       options={editorOptions}
     />

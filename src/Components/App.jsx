@@ -209,6 +209,7 @@ export const App = () => {
               hide={() => setTileLogicCoords()}
             >
               <TileLogic
+                key={`${tileLogicCoords.x}_${tileLogicCoords.y}`}
                 tile={world[`${tileLogicCoords.x}_${tileLogicCoords.y}`]}
                 {...{worldId, onError}}
               />
