@@ -33,7 +33,9 @@ const Select = ({value, onChange, options}) => (
   </select>
 );
 
-const editorOptions = {minimap: {enabled: false}};
+// contextmenu: false shows the browser's own right-click menu. Monaco's Paste item
+// reads the clipboard through an API that browsers often block.
+const editorOptions = {minimap: {enabled: false}, contextmenu: false};
 export const Code = ({value, onChange}) => (
   <Suspense fallback="Loading...">
     <Editor
