@@ -33,9 +33,35 @@ const Select = ({value, onChange, options}) => (
   </select>
 );
 
-// contextmenu: false shows the browser's own right-click menu. Monaco's Paste item
-// reads the clipboard through an API that browsers often block.
-const editorOptions = {minimap: {enabled: false}, contextmenu: false};
+const editorOptions = {minimap: {enabled: false}};
+
+// Monaco's right-click Paste reads the clipboard with navigator.clipboard.readText,
+// which browsers can refuse (no permission, or no support), and then it silently
+// does nothing. Ctrl/Cmd+V always works, so say that instead. This replaces
+// Monaco's Paste command, so it pastes into the editor the menu was opened on.
+let menuEditor;
+let pasteOverridden = false;
+const onMount = (editor, monaco) => {
+  editor.onContextMenu(() => (menuEditor = editor));
+  if (pasteOverridden) return;
+  pasteOverridden = true;
+  monaco.editor.registerCommand('editor.action.clipboardPasteAction', () => {
+    const editor = menuEditor;
+    if (!editor) return;
+    const read = navigator.clipboard?.readText?.() ?? Promise.reject();
+    return read.then(
+      (text) => {
+        editor.focus();
+        editor.trigger('keyboard', 'paste', {text});
+      },
+      () =>
+        alert(
+          "Your browser didn't let the editor read the clipboard. Paste with Ctrl+V (⌘V on a Mac) instead.",
+        ),
+    );
+  });
+};
+
 export const Code = ({value, onChange}) => (
   <Suspense fallback="Loading...">
     <Editor
@@ -45,6 +71,7 @@ export const Code = ({value, onChange}) => (
       defaultLanguage="javascript"
       value={value ?? ''}
       onChange={onChange}
+      onMount={onMount}
       options={editorOptions}
     />
   </Suspense>
