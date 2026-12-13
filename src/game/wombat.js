@@ -70,19 +70,24 @@ const resolveCollision = (game, block) => {
   }
 };
 
-// The blocks the wombat is standing on: it's on the ground when there are any.
-// Liquids and collectibles don't hold it up. Neither do blocks that hurt: it keeps
-// falling into those, so they keep hurting it.
-const getSupports = (game) => {
+// The solid blocks under the wombat's feet, or that its feet have sunk into.
+// Liquids and collectibles don't count.
+const getFooting = (game) => {
   const {you} = game;
-  if (you.ys < 0 || you.y !== Math.floor(you.y)) return [];
-  const below = [...new Set([Math.floor(you.x), Math.ceil(you.x)])]
-    .map((x) => game.getTile(x, you.y + 1))
-    .filter(Boolean);
-  const solid = below.filter(
-    (b) => b.type.moveStyle !== 'liquid' && !b.type.collectible,
-  );
-  return solid.some((b) => b.type.healing < 0) ? [] : solid;
+  if (you.ys < 0) return [];
+  const y = Math.floor(you.y) + 1;
+  return [...new Set([Math.floor(you.x), Math.ceil(you.x)])]
+    .map((x) => game.getTile(x, y))
+    .filter((b) => b && b.type.moveStyle !== 'liquid' && !b.type.collectible);
+};
+
+// The blocks the wombat is standing on: it's on the ground when there are any.
+// Blocks that hurt don't hold it up: it keeps falling into those, so they keep
+// hurting it. It can still jump off them (see moveWombat).
+const getSupports = (game, footing) => {
+  const {you} = game;
+  if (you.y !== Math.floor(you.y)) return [];
+  return footing.some((b) => b.type.healing < 0) ? [] : footing;
 };
 
 export const moveWombat = (game, pressing) => {
@@ -97,9 +102,12 @@ export const moveWombat = (game, pressing) => {
     return;
   }
 
-  const supports = getSupports(game);
+  const footing = getFooting(game);
+  const supports = getSupports(game, footing);
   you.onGround = supports.length > 0;
   if (you.onGround) you.isJumping = false;
+  // Standing on a block that hurts, the wombat isn't on the ground, but it can jump off.
+  const canJump = you.onGround || footing.length > 0;
 
   if (pressing.left || pressing.right || pressing.up || pressing.down) {
     you.dirX = 0;
@@ -117,7 +125,7 @@ export const moveWombat = (game, pressing) => {
   }
   if (pressing.up) {
     if (you.swimBlock) you.ys -= game.swimPower;
-    else if (you.onGround) {
+    else if (canJump) {
       you.ys = -game.jumpPower;
       you.isJumping = true;
     }

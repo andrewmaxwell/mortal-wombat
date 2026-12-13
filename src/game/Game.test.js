@@ -419,6 +419,23 @@ test('the wombat can jump while standing half over magma', async () => {
   expect(game.you.y).toBeLessThan(-0.3);
 });
 
+test('the wombat can jump off a block that hurts, on any frame', async () => {
+  for (const offset of [0, 1]) {
+    const game = await makeGame({
+      ...floor(1, -5, 5),
+      ...floor(2, -5, 5),
+      '0_1': {x: 0, y: 1, tileType: 'k'}, // a Koala, walled in so it stays put
+      w: {x: 0, y: 0, tileType: 'w'},
+    });
+    settle(game, 10 + offset);
+    expect(game.you.onGround).toBe(false); // so the Koala keeps hurting it
+    expect(game.health).toBeLessThan(100);
+    game.iterate({up: true});
+    settle(game, 10);
+    expect(game.you.y).toBeLessThan(-0.3);
+  }
+});
+
 test('a falling tile keeps falling across chunk borders', async () => {
   const game = await makeGame({
     ...floor(1, -3, 3),
